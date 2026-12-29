@@ -3,18 +3,28 @@ import { MainLayout } from '@/layouts/MainLayout';
 import { AdminPage } from '@/pages/admin/AdminPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { WorkspacePage } from '@/pages/workspace/WorkspacePage';
+import { ProtectedRoute, PublicOnlyRoute } from './ProtectedRoute';
 import { ROUTE_PATHS } from './routePaths';
 
 export function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to={ROUTE_PATHS.LOGIN} replace />} />
-      <Route path={ROUTE_PATHS.LOGIN} element={<LoginPage />} />
 
-      {/* ProtectedRoute is ready in src/routes/ProtectedRoute.tsx to wrap these routes once Auth is connected */}
-      <Route element={<MainLayout />}>
-        <Route path={ROUTE_PATHS.WORKSPACE} element={<WorkspacePage />} />
-        <Route path={ROUTE_PATHS.ADMIN} element={<AdminPage />} />
+      <Route element={<PublicOnlyRoute />}>
+        <Route path={ROUTE_PATHS.LOGIN} element={<LoginPage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['user']} />}>
+        <Route element={<MainLayout />}>
+          <Route path={ROUTE_PATHS.WORKSPACE} element={<WorkspacePage />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+        <Route element={<MainLayout />}>
+          <Route path={ROUTE_PATHS.ADMIN} element={<AdminPage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to={ROUTE_PATHS.LOGIN} replace />} />

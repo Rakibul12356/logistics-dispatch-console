@@ -18,27 +18,28 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '@/app/hooks';
+import { auth } from '@/config/firebase';
 import { setAuthUser } from '@/features/auth/slice/authSlice';
 import type { UserRole } from '@/features/auth/types/auth.types';
-import { ROUTE_PATHS } from '@/routes/routePaths';
+import {
+  ADMIN_EMAIL,
+  DRIVER_EMAIL,
+  getDefaultRouteForRole,
+  getFirebaseAuthErrorMessage,
+  resolveRoleFromEmail,
+} from '@/features/auth/utils/roleMapper';
 
-const DEMO_ACCOUNTS: Record<
-  UserRole,
-  { email: string; password: string; uid: string; displayName: string }
-> = {
+const DEMO_ACCOUNTS: Record<UserRole, { email: string; password: string }> = {
   admin: {
-    email: 'admin@dispatch.demo',
+    email: ADMIN_EMAIL,
     password: 'Password123!',
-    uid: 'admin-1',
-    displayName: 'Dispatch Manager',
   },
   user: {
-    email: 'driver@dispatch.demo',
+    email: DRIVER_EMAIL,
     password: 'Password123!',
-    uid: 'driver-1',
-    displayName: 'Delivery Driver',
   },
 };
 
@@ -87,37 +88,32 @@ export function LoginPage() {
     if (!validate()) return;
 
     setLoading(true);
-    // Simulated auth delay until Firebase Authentication is wired in the next step
-    await new Promise((resolve) => setTimeout(resolve, 450));
-
-    const normalizedEmail = email.trim().toLowerCase();
-    const matchedEntry = Object.entries(DEMO_ACCOUNTS).find(
-      ([, account]) =>
-        account.email === normalizedEmail && account.password === password,
-    ) as [UserRole, (typeof DEMO_ACCOUNTS)['admin']] | undefined;
-
-    if (!matchedEntry) {
-      setLoading(false);
-      setError(
-        'Invalid credentials. Use one of the demo credential buttons below to sign in.',
+    try {
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password,
       );
-      return;
+      const userEmail = credential.user.email ?? email.trim();
+      const role = resolveRoleFromEmail(userEmail);
+
+      dispatch(
+        setAuthUser({
+          uid: credential.user.uid,
+          email: userEmail,
+          role,
+          displayName:
+            credential.user.displayName ??
+            (role === 'admin' ? 'Dispatch Manager' : 'Delivery Driver'),
+        }),
+      );
+
+      navigate(getDefaultRouteForRole(role), { replace: true });
+    } catch (err) {
+      setError(getFirebaseAuthErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
-
-    const [role, account] = matchedEntry;
-    dispatch(
-      setAuthUser({
-        uid: account.uid,
-        email: account.email,
-        role,
-        displayName: account.displayName,
-      }),
-    );
-
-    setLoading(false);
-    navigate(role === 'admin' ? ROUTE_PATHS.ADMIN : ROUTE_PATHS.WORKSPACE, {
-      replace: true,
-    });
   };
 
   return (
@@ -267,8 +263,8 @@ export function LoginPage() {
 
               <Box className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
                 <Typography variant="caption" color="text.secondary" component="div">
-                  <strong>Admin:</strong> admin@dispatch.demo &nbsp;|&nbsp;{' '}
-                  <strong>Driver:</strong> driver@dispatch.demo &nbsp;|&nbsp;{' '}
+                  <strong>Admin:</strong> {ADMIN_EMAIL} &nbsp;|&nbsp;{' '}
+                  <strong>Driver:</strong> {DRIVER_EMAIL} &nbsp;|&nbsp;{' '}
                   <strong>Password:</strong> Password123!
                 </Typography>
               </Box>

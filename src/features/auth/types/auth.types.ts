@@ -9,6 +9,7 @@ export interface AuthUser {
 
 export interface AuthState {
   user: AuthUser | null;
+  authInitialized: boolean;
   loading: boolean;
   error: string | null;
 }

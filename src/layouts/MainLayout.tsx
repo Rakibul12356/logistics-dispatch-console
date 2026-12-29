@@ -16,8 +16,10 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
-import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { signOut } from 'firebase/auth';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { auth } from '@/config/firebase';
 import { clearAuth } from '@/features/auth/slice/authSlice';
 import {
   selectShipmentsError,
@@ -45,9 +47,13 @@ export function MainLayout() {
     }
   }, [dispatch, initialized, loading]);
 
-  const handleLogout = () => {
-    dispatch(clearAuth());
-    navigate(ROUTE_PATHS.LOGIN);
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } finally {
+      dispatch(clearAuth());
+      navigate(ROUTE_PATHS.LOGIN, { replace: true });
+    }
   };
 
   const displayEmail =
@@ -95,19 +101,6 @@ export function MainLayout() {
             >
               {displayEmail}
             </Typography>
-
-            <Button
-              component={RouterLink}
-              to={isAdminRoute ? ROUTE_PATHS.WORKSPACE : ROUTE_PATHS.ADMIN}
-              color="inherit"
-              size="small"
-              sx={{
-                bgcolor: 'rgba(255,255,255,0.12)',
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.22)' },
-              }}
-            >
-              {isAdminRoute ? 'Driver View' : 'Admin View'}
-            </Button>
 
             <Button
               onClick={handleLogout}
