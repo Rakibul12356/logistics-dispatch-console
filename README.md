@@ -22,7 +22,7 @@ Use these pre-configured Firebase Authentication accounts (or click the one-clic
 - **Core:** React 19, TypeScript, Vite
 - **UI & Styling:** Material UI (`@mui/material`, `@mui/icons-material`), Tailwind CSS v4 (layered cleanly after `@layer mui`)
 - **Routing:** React Router DOM v7 (`<BrowserRouter>`, `<Routes>`, `<Route>`, `<Navigate>`, `<Outlet>`)
-- **State & API Layer:** Redux Toolkit (`createSlice`, `createAsyncThunk`, memoized `createSelector`), RTK Query (`createApi` with custom Axios `baseQuery`), Axios (`axiosInstance`), `localStorage` state persistence
+- **State & API Layer:** Redux Toolkit (`createEntityAdapter` normalized state, `createSlice`, `createAsyncThunk`, memoized `createSelector` for KPIs and filters), RTK Query (`createApi` with custom Axios `baseQuery`), Axios (`axiosInstance`), `localStorage` state persistence
 - **Authentication:** Firebase Authentication (Email/Password + `onAuthStateChanged` session lifecycle)
 - **Seed Data:** DummyJSON REST API (`GET /users?limit=25` & `GET /carts?limit=20`)
 
@@ -82,11 +82,11 @@ npm run preview    # Preview production build
 
 ### DummyJSON Seeding & Redux Sync
 - On initial load (when Redux / `localStorage` is empty), `seedShipments` fetches `users?limit=25` and `carts?limit=20` via Axios, maps each cart 1-to-1 to a user record, and enriches each shipment with `trackingId` (`TRK-1001`..`TRK-1020`), `assignedDriverId`, `routeOrder`, `status`, `priority`, and `driverNote`.
-- All Admin assignments, inline priority/status edits, route reorderings, and driver delivery updates persist in Redux and sync to `localStorage` (`abss_dispatch_shipments_v1`).
+- All Admin assignments, inline priority/status edits, route reorderings, and driver delivery updates live in a normalized Redux store (`createEntityAdapter`) and sync to `localStorage` (`abss_dispatch_shipments_v2`).
 
 ### Dispatch Manager Console (`/admin`)
 - **Split-Screen Drag-and-Drop Dispatch Board:** Drag shipments between **Unassigned Shipments Pool** and **Active Driver Queue** (plus quick assign/unassign icon actions).
-- **High-Density Master Shipment Table:** 10 columns with horizontal scrolling, **sticky/pinned `Tracking ID` (left) and `Actions` (right)** columns, `noWrap` truncation with MUI `Tooltip`s, instant search, multi-filter (`Status`, `Priority`, `City`), inline `Priority` & `Status` editing, and a **View Cart** manifest dialog.
+- **High-Density Master Shipment Table:** 10 columns with horizontal scrolling, **sticky/pinned `Tracking ID` (left) and `Actions` (right)** columns, **expandable nested manifest rows** (`Collapse`), `noWrap` truncation with MUI `Tooltip`s and click-to-open `Popover`, instant search, multi-filter (`Status`, `Priority`, `City`), inline `Priority` & `Status` editing, and a **View Cart** manifest dialog.
 
 ### Delivery Driver Workspace (`/workspace`)
 - **Live KPI Cards:** Memoized selectors computing `Assigned Stops`, `Completed Deliveries`, and `Remaining COD Cash`.
