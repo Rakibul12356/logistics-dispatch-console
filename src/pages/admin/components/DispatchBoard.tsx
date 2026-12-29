@@ -123,12 +123,19 @@ export function DispatchBoard() {
             }}
           >
             <Stack
-              direction="row"
+              direction={{ xs: 'column', sm: 'row' }}
               spacing={1}
               className="mb-3"
-              sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+              sx={{
+                alignItems: { sm: 'center' },
+                justifyContent: 'space-between',
+              }}
             >
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+              >
                 <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                   Unassigned Shipments Pool (DummyJSON)
                 </Typography>
@@ -220,12 +227,19 @@ export function DispatchBoard() {
             sx={{ borderColor: '#e2e8f0' }}
           >
             <Stack
-              direction="row"
+              direction={{ xs: 'column', sm: 'row' }}
               spacing={1}
               className="mb-3"
-              sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+              sx={{
+                alignItems: { sm: 'center' },
+                justifyContent: 'space-between',
+              }}
             >
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+              >
                 <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                   Active Driver Queue ({DEFAULT_DRIVER_EMAIL})
                 </Typography>

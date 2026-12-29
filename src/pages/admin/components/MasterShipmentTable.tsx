@@ -1,19 +1,24 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type MouseEvent } from 'react';
 import ClearIcon from '@mui/icons-material/Clear';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SearchIcon from '@mui/icons-material/Search';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import {
+  Alert,
   Box,
   Button,
   Chip,
+  Collapse,
   FormControl,
   IconButton,
   InputAdornment,
   InputLabel,
   MenuItem,
   Paper,
+  Popover,
   Select,
   Stack,
   Table,
@@ -29,6 +34,7 @@ import {
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import {
   selectAllShipments,
+  selectFilteredShipments,
   selectUniqueCities,
 } from '@/features/shipments/selectors/shipmentsSelectors';
 import {
@@ -71,31 +77,27 @@ export function MasterShipmentTable() {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [cityFilter, setCityFilter] = useState<string>('ALL');
+
   const [selectedShipmentId, setSelectedShipmentId] = useState<string | null>(null);
+  const [expandedRowIds, setExpandedRowIds] = useState<Record<string, boolean>>({});
+  const [manifestPopover, setManifestPopover] = useState<{
+    anchorEl: HTMLElement;
+    shipment: Shipment;
+  } | null>(null);
+
+  const filteredShipments = useAppSelector((state) =>
+    selectFilteredShipments(state, {
+      searchQuery,
+      statusFilter,
+      priorityFilter,
+      cityFilter,
+    }),
+  );
 
   const selectedShipment = useMemo(
     () => shipments.find((s) => s.id === selectedShipmentId) ?? null,
     [shipments, selectedShipmentId],
   );
-
-  const filteredShipments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return shipments.filter((shipment) => {
-      const matchesSearch =
-        !q ||
-        shipment.trackingId.toLowerCase().includes(q) ||
-        shipment.recipientName.toLowerCase().includes(q) ||
-        shipment.companyName.toLowerCase().includes(q);
-
-      const matchesStatus =
-        statusFilter === 'ALL' || shipment.status === statusFilter;
-      const matchesPriority =
-        priorityFilter === 'ALL' || shipment.priority === priorityFilter;
-      const matchesCity = cityFilter === 'ALL' || shipment.city === cityFilter;
-
-      return matchesSearch && matchesStatus && matchesPriority && matchesCity;
-    });
-  }, [shipments, searchQuery, statusFilter, priorityFilter, cityFilter]);
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
@@ -108,6 +110,23 @@ export function MasterShipmentTable() {
     setStatusFilter('ALL');
     setPriorityFilter('ALL');
     setCityFilter('ALL');
+  };
+
+  const toggleExpandRow = (shipmentId: string) => {
+    setExpandedRowIds((prev) => ({
+      ...prev,
+      [shipmentId]: !prev[shipmentId],
+    }));
+  };
+
+  const handleOpenManifestPopover = (
+    e: MouseEvent<HTMLElement>,
+    shipment: Shipment,
+  ) => {
+    setManifestPopover({
+      anchorEl: e.currentTarget,
+      shipment,
+    });
   };
 
   return (
@@ -187,7 +206,7 @@ export function MasterShipmentTable() {
           />
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-            <FormControl size="small" sx={{ minWidth: 155 }}>
+            <FormControl size="small" fullWidth sx={{ minWidth: { sm: 155 } }}>
               <InputLabel>Status</InputLabel>
               <Select
                 label="Status"
@@ -203,7 +222,7 @@ export function MasterShipmentTable() {
               </Select>
             </FormControl>
 
-            <FormControl size="small" sx={{ minWidth: 140 }}>
+            <FormControl size="small" fullWidth sx={{ minWidth: { sm: 140 } }}>
               <InputLabel>Priority</InputLabel>
               <Select
                 label="Priority"
@@ -219,7 +238,7 @@ export function MasterShipmentTable() {
               </Select>
             </FormControl>
 
-            <FormControl size="small" sx={{ minWidth: 160 }}>
+            <FormControl size="small" fullWidth sx={{ minWidth: { sm: 160 } }}>
               <InputLabel>City</InputLabel>
               <Select
                 label="City"
@@ -238,17 +257,17 @@ export function MasterShipmentTable() {
         </Stack>
       </Stack>
 
-      {/* Horizontally Scrollable Table with Sticky Pinned Columns & Strict Overflow Discipline */}
+      {/* Horizontally Scrollable Table with Sticky Pinned Columns, Expandable Nested Rows & Strict Overflow Discipline */}
       <TableContainer
         component={Paper}
         variant="outlined"
         sx={{
-          maxHeight: 540,
+          maxHeight: 560,
           overflowX: 'auto',
           borderColor: '#e2e8f0',
         }}
       >
-        <Table stickyHeader size="small" sx={{ minWidth: 1280 }}>
+        <Table stickyHeader size="small" sx={{ minWidth: 1320 }}>
           <TableHead>
             <TableRow>
               {/* Sticky Left Column Header */}
@@ -257,7 +276,7 @@ export function MasterShipmentTable() {
                   position: 'sticky',
                   left: 0,
                   zIndex: 4,
-                  minWidth: 128,
+                  minWidth: { xs: 132, sm: 158 },
                   bgcolor: '#f8fafc',
                   fontWeight: 700,
                   borderRight: '1px solid #e2e8f0',
@@ -303,7 +322,7 @@ export function MasterShipmentTable() {
                   position: 'sticky',
                   right: 0,
                   zIndex: 4,
-                  minWidth: 120,
+                  minWidth: { xs: 98, sm: 120 },
                   bgcolor: '#f8fafc',
                   fontWeight: 700,
                   borderLeft: '1px solid #e2e8f0',
@@ -333,196 +352,324 @@ export function MasterShipmentTable() {
               filteredShipments.map((shipment: Shipment) => {
                 const manifestSummary = formatManifestSummary(shipment);
                 const fullAddressTooltip = `${shipment.streetAddress}, ${shipment.city}, ${shipment.state} ${shipment.postalCode}`;
+                const isExpanded = Boolean(expandedRowIds[shipment.id]);
 
                 return (
-                  <TableRow
-                    key={shipment.id}
-                    hover
-                    sx={{
-                      '&:hover td': { bgcolor: '#f8fafc' },
-                    }}
-                  >
-                    {/* 1. Sticky Left: Tracking ID */}
-                    <TableCell
+                  <Fragment key={shipment.id}>
+                    <TableRow
+                      hover
                       sx={{
-                        position: 'sticky',
-                        left: 0,
-                        zIndex: 2,
-                        bgcolor: '#ffffff',
-                        borderRight: '1px solid #e2e8f0',
-                        boxShadow: '2px 0 4px rgba(15, 23, 42, 0.04)',
-                        whiteSpace: 'nowrap',
+                        '&:hover td': { bgcolor: '#f8fafc' },
                       }}
                     >
-                      <Typography
-                        variant="body2"
-                        color="primary"
-                        onClick={() => setSelectedShipmentId(shipment.id)}
+                      {/* 1. Sticky Left: Expand Toggle + Tracking ID */}
+                      <TableCell
                         sx={{
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          '&:hover': { textDecoration: 'underline' },
+                          position: 'sticky',
+                          left: 0,
+                          zIndex: 2,
+                          bgcolor: isExpanded ? '#f8fafc' : '#ffffff',
+                          borderRight: '1px solid #e2e8f0',
+                          boxShadow: '2px 0 4px rgba(15, 23, 42, 0.04)',
+                          whiteSpace: 'nowrap',
                         }}
                       >
-                        {shipment.trackingId}
-                      </Typography>
-                    </TableCell>
-
-                    {/* 2. Recipient & Company */}
-                    <TableCell sx={{ maxWidth: 195 }}>
-                      <Tooltip title={`${shipment.recipientName} — ${shipment.companyName}`}>
-                        <Box>
-                          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-                            {shipment.recipientName}
-                          </Typography>
+                        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                          <Tooltip title={isExpanded ? 'Collapse details' : 'Expand nested manifest'}>
+                            <IconButton
+                              size="small"
+                              aria-label={`Toggle details for ${shipment.trackingId}`}
+                              onClick={() => toggleExpandRow(shipment.id)}
+                              sx={{ p: 0.25 }}
+                            >
+                              {isExpanded ? (
+                                <KeyboardArrowDownIcon fontSize="small" />
+                              ) : (
+                                <KeyboardArrowRightIcon fontSize="small" />
+                              )}
+                            </IconButton>
+                          </Tooltip>
                           <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            noWrap
-                            sx={{ display: 'block' }}
+                            variant="body2"
+                            color="primary"
+                            onClick={() => toggleExpandRow(shipment.id)}
+                            sx={{
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              '&:hover': { textDecoration: 'underline' },
+                            }}
                           >
-                            {shipment.companyName}
+                            {shipment.trackingId}
                           </Typography>
-                        </Box>
-                      </Tooltip>
-                    </TableCell>
+                        </Stack>
+                      </TableCell>
 
-                    {/* 3. Phone */}
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      <Typography variant="body2">{shipment.phone}</Typography>
-                    </TableCell>
-
-                    {/* 4. Full Street Address (Truncated + Tooltip) */}
-                    <TableCell sx={{ maxWidth: 210 }}>
-                      <Tooltip title={fullAddressTooltip} arrow placement="top">
-                        <Typography variant="body2" noWrap>
-                          {shipment.streetAddress}
-                        </Typography>
-                      </Tooltip>
-                    </TableCell>
-
-                    {/* 5. City / Postal Code */}
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      <Typography variant="body2" noWrap>
-                        {shipment.city} {shipment.postalCode}
-                      </Typography>
-                    </TableCell>
-
-                    {/* 6. Parcel Manifest Summary (Truncated + Tooltip) */}
-                    <TableCell sx={{ maxWidth: 250 }}>
-                      <Tooltip
-                        arrow
-                        placement="top"
-                        title={
-                          <Box className="space-y-0.5 p-0.5">
-                            {shipment.manifest.map((item) => (
-                              <Typography key={item.id} variant="caption" sx={{ display: 'block' }}>
-                                &bull; {item.title} (&times;{item.quantity}) &mdash;{' '}
-                                {formatCurrency(item.discountedTotal)}
-                              </Typography>
-                            ))}
+                      {/* 2. Recipient & Company */}
+                      <TableCell sx={{ maxWidth: 195 }}>
+                        <Tooltip title={`${shipment.recipientName} — ${shipment.companyName}`}>
+                          <Box>
+                            <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                              {shipment.recipientName}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              noWrap
+                              sx={{ display: 'block' }}
+                            >
+                              {shipment.companyName}
+                            </Typography>
                           </Box>
-                        }
-                      >
+                        </Tooltip>
+                      </TableCell>
+
+                      {/* 3. Phone */}
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Typography variant="body2">{shipment.phone}</Typography>
+                      </TableCell>
+
+                      {/* 4. Full Street Address (Truncated + Tooltip) */}
+                      <TableCell sx={{ maxWidth: 210 }}>
+                        <Tooltip title={fullAddressTooltip} arrow placement="top">
+                          <Typography variant="body2" noWrap>
+                            {shipment.streetAddress}
+                          </Typography>
+                        </Tooltip>
+                      </TableCell>
+
+                      {/* 5. City / Postal Code */}
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Typography variant="body2" noWrap>
-                          {manifestSummary}
+                          {shipment.city} {shipment.postalCode}
                         </Typography>
-                      </Tooltip>
-                    </TableCell>
+                      </TableCell>
 
-                    {/* 7. COD Total */}
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                        {formatCurrency(shipment.codTotal)}
-                      </Typography>
-                    </TableCell>
+                      {/* 6. Parcel Manifest Summary (Truncated + Tooltip + Click Popover) */}
+                      <TableCell sx={{ maxWidth: 250 }}>
+                        <Tooltip title="Hover summary or click to open manifest popover" arrow>
+                          <Typography
+                            variant="body2"
+                            noWrap
+                            onClick={(e) => handleOpenManifestPopover(e, shipment)}
+                            sx={{
+                              cursor: 'pointer',
+                              '&:hover': { color: 'primary.main', textDecoration: 'underline' },
+                            }}
+                          >
+                            {manifestSummary}
+                          </Typography>
+                        </Tooltip>
+                      </TableCell>
 
-                    {/* 8. Inline Priority Editor */}
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      <Select
-                        size="small"
-                        value={shipment.priority}
-                        onChange={(e) =>
-                          dispatch(
-                            updateShipmentPriority({
-                              shipmentId: shipment.id,
-                              priority: e.target.value as ShipmentPriority,
-                            }),
-                          )
-                        }
+                      {/* 7. COD Total */}
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          {formatCurrency(shipment.codTotal)}
+                        </Typography>
+                      </TableCell>
+
+                      {/* 8. Inline Priority Editor */}
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Select
+                          size="small"
+                          value={shipment.priority}
+                          onChange={(e) =>
+                            dispatch(
+                              updateShipmentPriority({
+                                shipmentId: shipment.id,
+                                priority: e.target.value as ShipmentPriority,
+                              }),
+                            )
+                          }
+                          sx={{
+                            minWidth: 118,
+                            fontSize: '0.8125rem',
+                            height: 30,
+                          }}
+                        >
+                          {PRIORITY_OPTIONS.map((priority) => (
+                            <MenuItem key={priority} value={priority}>
+                              {priority}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </TableCell>
+
+                      {/* 9. Inline Status Editor */}
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Select
+                          size="small"
+                          value={shipment.status}
+                          onChange={(e) =>
+                            dispatch(
+                              updateShipmentStatus({
+                                shipmentId: shipment.id,
+                                status: e.target.value as ShipmentStatus,
+                              }),
+                            )
+                          }
+                          sx={{
+                            minWidth: 150,
+                            fontSize: '0.8125rem',
+                            height: 30,
+                            fontWeight: 600,
+                            color: STATUS_SELECT_COLORS[shipment.status],
+                          }}
+                        >
+                          {STATUS_OPTIONS.map((status) => (
+                            <MenuItem key={status} value={status}>
+                              {status}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </TableCell>
+
+                      {/* 10. Sticky Right: Actions */}
+                      <TableCell
+                        align="center"
                         sx={{
-                          minWidth: 118,
-                          fontSize: '0.8125rem',
-                          height: 30,
+                          position: 'sticky',
+                          right: 0,
+                          zIndex: 2,
+                          bgcolor: isExpanded ? '#f8fafc' : '#ffffff',
+                          borderLeft: '1px solid #e2e8f0',
+                          boxShadow: '-2px 0 4px rgba(15, 23, 42, 0.04)',
+                          whiteSpace: 'nowrap',
                         }}
                       >
-                        {PRIORITY_OPTIONS.map((priority) => (
-                          <MenuItem key={priority} value={priority}>
-                            {priority}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </TableCell>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          startIcon={<VisibilityOutlinedIcon fontSize="small" />}
+                          onClick={() => setSelectedShipmentId(shipment.id)}
+                          sx={{ py: 0.25, px: 1.25, fontSize: '0.75rem' }}
+                        >
+                          View Cart
+                        </Button>
+                      </TableCell>
+                    </TableRow>
 
-                    {/* 9. Inline Status Editor */}
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      <Select
-                        size="small"
-                        value={shipment.status}
-                        onChange={(e) =>
-                          dispatch(
-                            updateShipmentStatus({
-                              shipmentId: shipment.id,
-                              status: e.target.value as ShipmentStatus,
-                            }),
-                          )
-                        }
+                    {/* Expandable Nested Row */}
+                    <TableRow>
+                      <TableCell
+                        colSpan={10}
                         sx={{
-                          minWidth: 150,
-                          fontSize: '0.8125rem',
-                          height: 30,
-                          fontWeight: 600,
-                          color: STATUS_SELECT_COLORS[shipment.status],
+                          py: 0,
+                          borderBottom: isExpanded ? '1px solid #e2e8f0' : 0,
+                          bgcolor: '#f8fafc',
                         }}
                       >
-                        {STATUS_OPTIONS.map((status) => (
-                          <MenuItem key={status} value={status}>
-                            {status}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </TableCell>
+                        <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                          <Box
+                            sx={{
+                              p: 2,
+                              position: 'sticky',
+                              left: 0,
+                              maxWidth: { xs: 'calc(100vw - 48px)', md: 920 },
+                            }}
+                          >
+                            <Stack spacing={1.5}>
+                              <Stack
+                                direction={{ xs: 'column', sm: 'row' }}
+                                spacing={1}
+                                sx={{
+                                  alignItems: { sm: 'center' },
+                                  justifyContent: 'space-between',
+                                }}
+                              >
+                                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                                  Nested Manifest &mdash; {shipment.trackingId} (
+                                  {shipment.recipientName})
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  Full Address: {fullAddressTooltip}
+                                </Typography>
+                              </Stack>
 
-                    {/* 10. Sticky Right: Actions */}
-                    <TableCell
-                      align="center"
-                      sx={{
-                        position: 'sticky',
-                        right: 0,
-                        zIndex: 2,
-                        bgcolor: '#ffffff',
-                        borderLeft: '1px solid #e2e8f0',
-                        boxShadow: '-2px 0 4px rgba(15, 23, 42, 0.04)',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        startIcon={<VisibilityOutlinedIcon fontSize="small" />}
-                        onClick={() => setSelectedShipmentId(shipment.id)}
-                        sx={{ py: 0.25, px: 1.25, fontSize: '0.75rem' }}
-                      >
-                        View Cart
-                      </Button>
-                    </TableCell>
-                  </TableRow>
+                              {shipment.status === 'Failed' && shipment.driverNote && (
+                                <Alert severity="error" sx={{ py: 0.5 }}>
+                                  <strong>Driver Failure Note:</strong> {shipment.driverNote}
+                                </Alert>
+                              )}
+
+                              <TableContainer component={Paper} variant="outlined">
+                                <Table size="small">
+                                  <TableHead sx={{ bgcolor: '#ffffff' }}>
+                                    <TableRow>
+                                      <TableCell sx={{ fontWeight: 700 }}>Product Title</TableCell>
+                                      <TableCell align="right" sx={{ fontWeight: 700 }}>
+                                        Qty
+                                      </TableCell>
+                                      <TableCell align="right" sx={{ fontWeight: 700 }}>
+                                        Unit Price
+                                      </TableCell>
+                                      <TableCell align="right" sx={{ fontWeight: 700 }}>
+                                        Subtotal
+                                      </TableCell>
+                                    </TableRow>
+                                  </TableHead>
+                                  <TableBody>
+                                    {shipment.manifest.map((item) => (
+                                      <TableRow key={item.id}>
+                                        <TableCell>{item.title}</TableCell>
+                                        <TableCell align="right">{item.quantity}</TableCell>
+                                        <TableCell align="right">
+                                          {formatCurrency(item.price)}
+                                        </TableCell>
+                                        <TableCell align="right" sx={{ fontWeight: 600 }}>
+                                          {formatCurrency(item.discountedTotal)}
+                                        </TableCell>
+                                      </TableRow>
+                                    ))}
+                                  </TableBody>
+                                </Table>
+                              </TableContainer>
+                            </Stack>
+                          </Box>
+                        </Collapse>
+                      </TableCell>
+                    </TableRow>
+                  </Fragment>
                 );
               })
             )}
           </TableBody>
         </Table>
       </TableContainer>
+
+      {/* Manifest Popover */}
+      <Popover
+        open={Boolean(manifestPopover)}
+        anchorEl={manifestPopover?.anchorEl}
+        onClose={() => setManifestPopover(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+      >
+        {manifestPopover && (
+          <Box sx={{ p: 2, maxWidth: 360 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+              {manifestPopover.shipment.trackingId} &mdash; Parcel Contents
+            </Typography>
+            <Stack spacing={0.75}>
+              {manifestPopover.shipment.manifest.map((item) => (
+                <Stack
+                  key={item.id}
+                  direction="row"
+                  spacing={2}
+                  sx={{ justifyContent: 'space-between', alignItems: 'center' }}
+                >
+                  <Typography variant="body2" noWrap sx={{ maxWidth: 230 }}>
+                    {item.title} (&times;{item.quantity})
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {formatCurrency(item.discountedTotal)}
+                  </Typography>
+                </Stack>
+              ))}
+            </Stack>
+          </Box>
+        )}
+      </Popover>
 
       <ShipmentCartDialog
         shipment={selectedShipment}

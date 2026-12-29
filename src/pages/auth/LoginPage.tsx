@@ -129,7 +129,7 @@ export function LoginPage() {
         >
           {/* Top Brand Strip */}
           <Box
-            className="px-8 py-6 text-white"
+            className="px-5 py-5 text-white sm:px-8 sm:py-6"
             sx={{ bgcolor: 'primary.main' }}
           >
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
@@ -148,7 +148,7 @@ export function LoginPage() {
           </Box>
 
           {/* Login Form Body */}
-          <Box component="form" onSubmit={handleSubmit} noValidate className="p-8">
+          <Box component="form" onSubmit={handleSubmit} noValidate className="p-5 sm:p-8">
             <Stack spacing={2.5}>
               <Box>
                 <Typography variant="h5" gutterBottom>

@@ -1,4 +1,9 @@
-import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import {
+  createAsyncThunk,
+  createEntityAdapter,
+  createSlice,
+  type PayloadAction,
+} from '@reduxjs/toolkit';
 import { axiosInstance } from '@/services/axiosInstance';
 import type {
   DummyCartsResponse,
@@ -9,10 +14,12 @@ import type {
 } from '../types/shipment.types';
 import { buildInitialShipments, DEFAULT_DRIVER_ID } from '../utils/shipmentMapper';
 
-const STORAGE_KEY = 'abss_dispatch_shipments_v1';
+const STORAGE_KEY = 'abss_dispatch_shipments_v2';
 
-export interface ShipmentsExtendedState {
-  items: Shipment[];
+export const shipmentsAdapter = createEntityAdapter<Shipment>();
+
+export interface ShipmentsNormalizedState
+  extends ReturnType<typeof shipmentsAdapter.getInitialState> {
   initialized: boolean;
   loading: boolean;
   error: string | null;
@@ -29,9 +36,12 @@ function loadFromStorage(): Shipment[] | null {
   }
 }
 
-function saveToStorage(items: Shipment[]) {
+function saveStateToStorage(state: ShipmentsNormalizedState) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    const list = state.ids
+      .map((id) => state.entities[id])
+      .filter((item): item is Shipment => Boolean(item));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   } catch {
     // Ignore storage quota errors cleanly
   }
@@ -54,7 +64,7 @@ export const seedShipments = createAsyncThunk<
     ]);
 
     const merged = buildInitialShipments(usersRes.data.users, cartsRes.data.carts);
-    saveToStorage(merged);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
     return merged;
   } catch (error) {
     const message =
@@ -65,16 +75,25 @@ export const seedShipments = createAsyncThunk<
 
 const cachedInitial = loadFromStorage();
 
-const initialState: ShipmentsExtendedState = {
-  items: cachedInitial ?? [],
+const baseInitialState = shipmentsAdapter.getInitialState({
   initialized: Boolean(cachedInitial),
   loading: false,
-  error: null,
-};
+  error: null as string | null,
+});
 
-const normalizeDriverRouteOrders = (items: Shipment[], driverId: string) => {
-  const driverStops = items
-    .filter((s) => s.assignedDriverId === driverId)
+const initialState: ShipmentsNormalizedState = cachedInitial
+  ? shipmentsAdapter.setAll(baseInitialState, cachedInitial)
+  : baseInitialState;
+
+const normalizeDriverRouteOrders = (
+  state: ShipmentsNormalizedState,
+  driverId: string,
+) => {
+  const driverStops = state.ids
+    .map((id) => state.entities[id])
+    .filter(
+      (s): s is Shipment => Boolean(s && s.assignedDriverId === driverId),
+    )
     .sort((a, b) => a.routeOrder - b.routeOrder);
 
   driverStops.forEach((stop, idx) => {
@@ -91,11 +110,15 @@ const shipmentsSlice = createSlice({
       action: PayloadAction<{ shipmentId: string; driverId?: string; targetIndex?: number }>,
     ) => {
       const { shipmentId, driverId = DEFAULT_DRIVER_ID, targetIndex } = action.payload;
-      const target = state.items.find((s) => s.id === shipmentId);
+      const target = state.entities[shipmentId];
       if (!target) return;
 
-      const driverStops = state.items
-        .filter((s) => s.assignedDriverId === driverId && s.id !== shipmentId)
+      const driverStops = state.ids
+        .map((id) => state.entities[id])
+        .filter(
+          (s): s is Shipment =>
+            Boolean(s && s.assignedDriverId === driverId && s.id !== shipmentId),
+        )
         .sort((a, b) => a.routeOrder - b.routeOrder);
 
       target.assignedDriverId = driverId;
@@ -113,11 +136,11 @@ const shipmentsSlice = createSlice({
         stop.routeOrder = idx + 1;
       });
 
-      saveToStorage(state.items);
+      saveStateToStorage(state);
     },
 
     unassignShipment: (state, action: PayloadAction<string>) => {
-      const target = state.items.find((s) => s.id === action.payload);
+      const target = state.entities[action.payload];
       if (!target) return;
 
       const previousDriverId = target.assignedDriverId;
@@ -127,10 +150,10 @@ const shipmentsSlice = createSlice({
       target.driverNote = '';
 
       if (previousDriverId) {
-        normalizeDriverRouteOrders(state.items, previousDriverId);
+        normalizeDriverRouteOrders(state, previousDriverId);
       }
 
-      saveToStorage(state.items);
+      saveStateToStorage(state);
     },
 
     reorderDriverRoute: (
@@ -144,8 +167,11 @@ const shipmentsSlice = createSlice({
       const { driverId = DEFAULT_DRIVER_ID, activeId, overId } = action.payload;
       if (activeId === overId) return;
 
-      const driverStops = state.items
-        .filter((s) => s.assignedDriverId === driverId)
+      const driverStops = state.ids
+        .map((id) => state.entities[id])
+        .filter(
+          (s): s is Shipment => Boolean(s && s.assignedDriverId === driverId),
+        )
         .sort((a, b) => a.routeOrder - b.routeOrder);
 
       const oldIndex = driverStops.findIndex((s) => s.id === activeId);
@@ -159,17 +185,17 @@ const shipmentsSlice = createSlice({
         stop.routeOrder = idx + 1;
       });
 
-      saveToStorage(state.items);
+      saveStateToStorage(state);
     },
 
     updateShipmentPriority: (
       state,
       action: PayloadAction<{ shipmentId: string; priority: ShipmentPriority }>,
     ) => {
-      const target = state.items.find((s) => s.id === action.payload.shipmentId);
+      const target = state.entities[action.payload.shipmentId];
       if (!target) return;
       target.priority = action.payload.priority;
-      saveToStorage(state.items);
+      saveStateToStorage(state);
     },
 
     updateShipmentStatus: (
@@ -181,7 +207,7 @@ const shipmentsSlice = createSlice({
       }>,
     ) => {
       const { shipmentId, status, driverNote } = action.payload;
-      const target = state.items.find((s) => s.id === shipmentId);
+      const target = state.entities[shipmentId];
       if (!target) return;
 
       if (status === 'Unassigned') {
@@ -191,13 +217,17 @@ const shipmentsSlice = createSlice({
         target.status = 'Unassigned';
         target.driverNote = '';
         if (previousDriverId) {
-          normalizeDriverRouteOrders(state.items, previousDriverId);
+          normalizeDriverRouteOrders(state, previousDriverId);
         }
       } else {
         if (!target.assignedDriverId) {
           target.assignedDriverId = DEFAULT_DRIVER_ID;
-          const maxOrder = state.items
-            .filter((s) => s.assignedDriverId === DEFAULT_DRIVER_ID)
+          const maxOrder = state.ids
+            .map((id) => state.entities[id])
+            .filter(
+              (s): s is Shipment =>
+                Boolean(s && s.assignedDriverId === DEFAULT_DRIVER_ID),
+            )
             .reduce((max, s) => Math.max(max, s.routeOrder), 0);
           target.routeOrder = maxOrder + 1;
         }
@@ -209,12 +239,12 @@ const shipmentsSlice = createSlice({
         }
       }
 
-      saveToStorage(state.items);
+      saveStateToStorage(state);
     },
 
     resetShipments: (state) => {
       localStorage.removeItem(STORAGE_KEY);
-      state.items = [];
+      shipmentsAdapter.removeAll(state);
       state.initialized = false;
       state.error = null;
     },
@@ -226,7 +256,7 @@ const shipmentsSlice = createSlice({
         state.error = null;
       })
       .addCase(seedShipments.fulfilled, (state, action) => {
-        state.items = action.payload;
+        shipmentsAdapter.setAll(state, action.payload);
         state.initialized = true;
         state.loading = false;
         state.error = null;

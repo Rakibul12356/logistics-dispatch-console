@@ -69,10 +69,32 @@ export function MainLayout() {
           bgcolor: isAdminRoute ? '#1565c0' : '#00695c',
         }}
       >
-        <Toolbar className="mx-auto w-full max-w-[1536px] justify-between gap-3 px-4 sm:px-6">
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <Toolbar
+          sx={{
+            mx: 'auto',
+            width: '100%',
+            maxWidth: 1536,
+            justifyContent: 'space-between',
+            gap: { xs: 1, sm: 2 },
+            px: { xs: 1.5, sm: 3 },
+          }}
+        >
+          <Stack
+            direction="row"
+            spacing={1}
+            className="min-w-0 flex-1"
+            sx={{ alignItems: 'center' }}
+          >
             {isAdminRoute ? <LocalShippingOutlinedIcon /> : <RouteOutlinedIcon />}
-            <Typography variant="h6" component="div" noWrap>
+            <Typography
+              variant="h6"
+              component="div"
+              noWrap
+              sx={{
+                fontSize: { xs: '1rem', sm: '1.25rem' },
+                fontWeight: 700,
+              }}
+            >
               {isAdminRoute ? 'DispatchFlow Console' : 'Driver Route Workspace'}
             </Typography>
             <Chip
@@ -91,7 +113,11 @@ export function MainLayout() {
             />
           </Stack>
 
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+          <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{ alignItems: 'center', flexShrink: 0 }}
+          >
             <Typography
               variant="body2"
               sx={{
@@ -110,6 +136,8 @@ export function MainLayout() {
               startIcon={<LogoutOutlinedIcon fontSize="small" />}
               sx={{
                 borderColor: 'rgba(255,255,255,0.45)',
+                px: { xs: 1.25, sm: 1.75 },
+                whiteSpace: 'nowrap',
                 '&:hover': {
                   borderColor: '#ffffff',
                   bgcolor: 'rgba(255,255,255,0.12)',
@@ -123,7 +151,7 @@ export function MainLayout() {
         {loading && <LinearProgress color="inherit" sx={{ height: 3 }} />}
       </AppBar>
 
-      <Container maxWidth="xl" className="py-5">
+      <Container maxWidth="xl" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
         <Stack spacing={2.5}>
           <Paper
             variant="outlined"
