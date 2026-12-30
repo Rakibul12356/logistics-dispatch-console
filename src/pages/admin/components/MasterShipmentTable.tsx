@@ -1,24 +1,10 @@
-import { Fragment, useMemo, useState, type MouseEvent } from 'react';
-import ClearIcon from '@mui/icons-material/Clear';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
+import { useMemo, useState, type MouseEvent } from 'react';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
-import RestartAltIcon from '@mui/icons-material/RestartAlt';
-import SearchIcon from '@mui/icons-material/Search';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import {
   Box,
   Button,
-  Chip,
-  Collapse,
-  FormControl,
-  IconButton,
-  InputAdornment,
-  InputLabel,
-  MenuItem,
   Paper,
   Popover,
-  Select,
   Stack,
   Table,
   TableBody,
@@ -26,8 +12,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
@@ -47,18 +31,14 @@ import type {
   ShipmentPriority,
   ShipmentStatus,
 } from '@/features/shipments/types/shipment.types';
-import {
-  formatCurrency,
-  formatManifestSummary,
-} from '@/features/shipments/utils/shipmentMapper';
+import { formatCurrency } from '@/features/shipments/utils/shipmentMapper';
 import { ShipmentCartDialog } from './ShipmentCartDialog';
-import {
-  PRIORITY_OPTIONS,
-  STATUS_OPTIONS,
-  STATUS_SELECT_COLORS,
-  ShipmentNestedManifest,
-} from './ShipmentNestedManifest';
+import { ShipmentTableRow } from './ShipmentTableRow';
+import { ShipmentTableToolbar } from './ShipmentTableToolbar';
 
+/**
+ * Operational master shipment table with search, filters, sticky columns, and manifest views.
+ */
 export function MasterShipmentTable() {
   const dispatch = useAppDispatch();
   const { showToast } = useToast();
@@ -102,6 +82,15 @@ export function MasterShipmentTable() {
     setStatusFilter('ALL');
     setPriorityFilter('ALL');
     setCityFilter('ALL');
+  };
+
+  const handleResetSeed = async () => {
+    try {
+      await dispatch(seedShipments({ forceRefresh: true })).unwrap();
+      showToast('Shipments refreshed from DummyJSON.', 'success');
+    } catch {
+      showToast('Failed to refresh shipments from DummyJSON.', 'error');
+    }
   };
 
   const toggleExpandRow = (shipmentId: string) => {
@@ -152,138 +141,22 @@ export function MasterShipmentTable() {
 
   return (
     <Paper variant="outlined" className="overflow-hidden border-slate-200 p-4">
-      {/* Table Header & Multi-Filter Controls */}
-      <Stack spacing={2} className="mb-4">
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1.5}
-          sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-        >
-          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-            <Typography variant="h6">Master Shipment Table</Typography>
-            <Chip
-              size="small"
-              label={`${filteredShipments.length} of ${shipments.length}`}
-              variant="outlined"
-              color="primary"
-            />
-          </Stack>
-
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            {hasActiveFilters && (
-              <Button
-                size="small"
-                color="inherit"
-                startIcon={<ClearIcon fontSize="small" />}
-                onClick={handleClearFilters}
-              >
-                Clear Filters
-              </Button>
-            )}
-            <Tooltip title="Re-fetch fresh seed data from DummyJSON">
-              <Button
-                size="small"
-                variant="outlined"
-                startIcon={<RestartAltIcon fontSize="small" />}
-                onClick={async () => {
-                  try {
-                    await dispatch(seedShipments({ forceRefresh: true })).unwrap();
-                    showToast('Shipments refreshed from DummyJSON.', 'success');
-                  } catch {
-                    showToast('Failed to refresh shipments from DummyJSON.', 'error');
-                  }
-                }}
-              >
-                Reset Seed
-              </Button>
-            </Tooltip>
-          </Stack>
-        </Stack>
-
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={1.5}
-          sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
-        >
-          <TextField
-            size="small"
-            placeholder="Search by Tracking ID or Recipient..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full md:max-w-sm"
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" color="action" />
-                  </InputAdornment>
-                ),
-                endAdornment: searchQuery ? (
-                  <InputAdornment position="end">
-                    <IconButton
-                      size="small"
-                      aria-label="Clear search"
-                      onClick={() => setSearchQuery('')}
-                    >
-                      <ClearIcon fontSize="small" />
-                    </IconButton>
-                  </InputAdornment>
-                ) : undefined,
-              },
-            }}
-          />
-
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-            <FormControl size="small" fullWidth sx={{ minWidth: { sm: 155 } }}>
-              <InputLabel>Status</InputLabel>
-              <Select
-                label="Status"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <MenuItem value="ALL">All Statuses</MenuItem>
-                {STATUS_OPTIONS.map((status) => (
-                  <MenuItem key={status} value={status}>
-                    {status}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            <FormControl size="small" fullWidth sx={{ minWidth: { sm: 140 } }}>
-              <InputLabel>Priority</InputLabel>
-              <Select
-                label="Priority"
-                value={priorityFilter}
-                onChange={(e) => setPriorityFilter(e.target.value)}
-              >
-                <MenuItem value="ALL">All Priorities</MenuItem>
-                {PRIORITY_OPTIONS.map((priority) => (
-                  <MenuItem key={priority} value={priority}>
-                    {priority}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            <FormControl size="small" fullWidth sx={{ minWidth: { sm: 160 } }}>
-              <InputLabel>City</InputLabel>
-              <Select
-                label="City"
-                value={cityFilter}
-                onChange={(e) => setCityFilter(e.target.value)}
-              >
-                <MenuItem value="ALL">All Cities</MenuItem>
-                {cities.map((city) => (
-                  <MenuItem key={city} value={city}>
-                    {city}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Stack>
-        </Stack>
-      </Stack>
+      <ShipmentTableToolbar
+        filteredCount={filteredShipments.length}
+        totalCount={shipments.length}
+        searchQuery={searchQuery}
+        statusFilter={statusFilter}
+        priorityFilter={priorityFilter}
+        cityFilter={cityFilter}
+        cities={cities}
+        hasActiveFilters={hasActiveFilters}
+        onSearchChange={setSearchQuery}
+        onStatusFilterChange={setStatusFilter}
+        onPriorityFilterChange={setPriorityFilter}
+        onCityFilterChange={setCityFilter}
+        onClearFilters={handleClearFilters}
+        onResetSeed={handleResetSeed}
+      />
 
       {/* Horizontally Scrollable Table with Sticky Pinned Columns on Desktop (>= md) */}
       <TableContainer
@@ -377,235 +250,18 @@ export function MasterShipmentTable() {
                 </TableCell>
               </TableRow>
             ) : (
-              filteredShipments.map((shipment: Shipment) => {
-                const manifestSummary = formatManifestSummary(shipment);
-                const fullAddressTooltip = `${shipment.streetAddress}, ${shipment.city}, ${shipment.state} ${shipment.postalCode}`;
-                const isExpanded = Boolean(expandedRowIds[shipment.id]);
-
-                return (
-                  <Fragment key={shipment.id}>
-                    <TableRow
-                      hover
-                      sx={{
-                        '&:hover td': { bgcolor: '#f8fafc' },
-                      }}
-                    >
-                      {/* 1. Sticky Left on Desktop: Expand Toggle + Tracking ID */}
-                      <TableCell
-                        sx={{
-                          position: { xs: 'static', md: 'sticky' },
-                          left: { xs: 'auto', md: 0 },
-                          zIndex: { xs: 'auto', md: 2 },
-                          bgcolor: isExpanded ? '#f8fafc' : '#ffffff',
-                          borderRight: { xs: 'none', md: '1px solid #e2e8f0' },
-                          boxShadow: { xs: 'none', md: '2px 0 4px rgba(15, 23, 42, 0.04)' },
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                          <Tooltip title={isExpanded ? 'Collapse details' : 'Expand nested manifest'}>
-                            <IconButton
-                              size="small"
-                              aria-label={`Toggle details for ${shipment.trackingId}`}
-                              onClick={() => toggleExpandRow(shipment.id)}
-                              sx={{ p: 0.25 }}
-                            >
-                              {isExpanded ? (
-                                <KeyboardArrowDownIcon fontSize="small" />
-                              ) : (
-                                <KeyboardArrowRightIcon fontSize="small" />
-                              )}
-                            </IconButton>
-                          </Tooltip>
-                          <Typography
-                            variant="body2"
-                            color="primary"
-                            onClick={() => toggleExpandRow(shipment.id)}
-                            sx={{
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              '&:hover': { textDecoration: 'underline' },
-                            }}
-                          >
-                            {shipment.trackingId}
-                          </Typography>
-                        </Stack>
-                      </TableCell>
-
-                      {/* 2. Recipient & Company */}
-                      <TableCell sx={{ maxWidth: 195 }}>
-                        <Tooltip title={`${shipment.recipientName} — ${shipment.companyName}`}>
-                          <Box>
-                            <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-                              {shipment.recipientName}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              noWrap
-                              sx={{ display: 'block' }}
-                            >
-                              {shipment.companyName}
-                            </Typography>
-                          </Box>
-                        </Tooltip>
-                      </TableCell>
-
-                      {/* 3. Phone */}
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Typography variant="body2">{shipment.phone}</Typography>
-                      </TableCell>
-
-                      {/* 4. Full Street Address (Truncated + Tooltip) */}
-                      <TableCell sx={{ maxWidth: 210 }}>
-                        <Tooltip title={fullAddressTooltip} arrow placement="top">
-                          <Typography variant="body2" noWrap>
-                            {shipment.streetAddress}
-                          </Typography>
-                        </Tooltip>
-                      </TableCell>
-
-                      {/* 5. City / Postal Code */}
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Typography variant="body2" noWrap>
-                          {shipment.city} {shipment.postalCode}
-                        </Typography>
-                      </TableCell>
-
-                      {/* 6. Parcel Manifest Summary (Truncated + Tooltip + Click Popover) */}
-                      <TableCell sx={{ maxWidth: 250 }}>
-                        <Tooltip title="Hover summary or click to open manifest popover" arrow>
-                          <Typography
-                            variant="body2"
-                            noWrap
-                            onClick={(e) => handleOpenManifestPopover(e, shipment)}
-                            sx={{
-                              cursor: 'pointer',
-                              '&:hover': { color: 'primary.main', textDecoration: 'underline' },
-                            }}
-                          >
-                            {manifestSummary}
-                          </Typography>
-                        </Tooltip>
-                      </TableCell>
-
-                      {/* 7. COD Total */}
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                          {formatCurrency(shipment.codTotal)}
-                        </Typography>
-                      </TableCell>
-
-                      {/* 8. Inline Priority Editor */}
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Select
-                          size="small"
-                          value={shipment.priority}
-                          onChange={(e) =>
-                            handlePriorityChange(
-                              shipment,
-                              e.target.value as ShipmentPriority,
-                            )
-                          }
-                          sx={{
-                            minWidth: 118,
-                            fontSize: '0.8125rem',
-                            height: 30,
-                          }}
-                        >
-                          {PRIORITY_OPTIONS.map((priority) => (
-                            <MenuItem key={priority} value={priority}>
-                              {priority}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </TableCell>
-
-                      {/* 9. Inline Status Editor */}
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Select
-                          size="small"
-                          value={shipment.status}
-                          onChange={(e) =>
-                            handleStatusChange(
-                              shipment,
-                              e.target.value as ShipmentStatus,
-                            )
-                          }
-                          sx={{
-                            minWidth: 150,
-                            fontSize: '0.8125rem',
-                            height: 30,
-                            fontWeight: 600,
-                            color: STATUS_SELECT_COLORS[shipment.status],
-                          }}
-                        >
-                          {STATUS_OPTIONS.map((status) => (
-                            <MenuItem key={status} value={status}>
-                              {status}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </TableCell>
-
-                      {/* 10. Sticky Right on Desktop: Actions */}
-                      <TableCell
-                        align="center"
-                        sx={{
-                          position: { xs: 'static', md: 'sticky' },
-                          right: { xs: 'auto', md: 0 },
-                          zIndex: { xs: 'auto', md: 2 },
-                          bgcolor: isExpanded ? '#f8fafc' : '#ffffff',
-                          borderLeft: { xs: 'none', md: '1px solid #e2e8f0' },
-                          boxShadow: { xs: 'none', md: '-2px 0 4px rgba(15, 23, 42, 0.04)' },
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          startIcon={<VisibilityOutlinedIcon fontSize="small" />}
-                          onClick={() => setSelectedShipmentId(shipment.id)}
-                          sx={{ py: 0.25, px: 1.25, fontSize: '0.75rem' }}
-                        >
-                          View Cart
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-
-                    {/* Expandable Nested Row */}
-                    <TableRow>
-                      <TableCell
-                        colSpan={10}
-                        sx={{
-                          p: 0,
-                          borderBottom: isExpanded ? '1px solid #e2e8f0' : 0,
-                          bgcolor: '#f8fafc',
-                        }}
-                      >
-                        <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-                          <Box
-                            sx={{
-                              boxSizing: 'border-box',
-                              p: { xs: 1.5, md: 2 },
-                              position: 'sticky',
-                              left: 0,
-                              width: '100%',
-                              maxWidth: {
-                                xs: 'calc(100vw - 60px)',
-                                sm: 'calc(100vw - 84px)',
-                                md: 920,
-                              },
-                            }}
-                          >
-                            <ShipmentNestedManifest shipment={shipment} />
-                          </Box>
-                        </Collapse>
-                      </TableCell>
-                    </TableRow>
-                  </Fragment>
-                );
-              })
+              filteredShipments.map((shipment) => (
+                <ShipmentTableRow
+                  key={shipment.id}
+                  shipment={shipment}
+                  isExpanded={Boolean(expandedRowIds[shipment.id])}
+                  onToggleExpand={toggleExpandRow}
+                  onOpenManifestPopover={handleOpenManifestPopover}
+                  onPriorityChange={handlePriorityChange}
+                  onStatusChange={handleStatusChange}
+                  onOpenCart={setSelectedShipmentId}
+                />
+              ))
             )}
           </TableBody>
         </Table>

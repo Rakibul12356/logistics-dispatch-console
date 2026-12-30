@@ -112,7 +112,7 @@ src/
 ├── layouts/               # Shared AppBar & page layout
 ├── pages/
 │   ├── auth/              # /login
-│   ├── admin/             # /admin + DispatchBoard, MasterShipmentTable, ShipmentCartDialog, ShipmentNestedManifest
+│   ├── admin/             # /admin + DispatchBoard, MasterShipmentTable, ShipmentTableToolbar/Row, CartDialog, NestedManifest
 │   └── workspace/         # /workspace + DriverKpiCards, DriverStopCard, FailDeliveryDialog
 ├── routes/                # AppRouter, ProtectedRoute, routePaths
 ├── services/              # Axios instance and RTK Query baseApi
