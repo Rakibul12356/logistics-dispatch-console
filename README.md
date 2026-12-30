@@ -104,7 +104,7 @@ npm run preview    # Preview production build
 ```text
 src/
 ├── app/                   # Redux store and typed hooks
-├── components/common/     # Reusable UI chips
+├── components/common/     # Reusable UI chips and ToastProvider (MUI Snackbar)
 ├── config/                # Typed env and Firebase initialization
 ├── features/
 │   ├── auth/              # Auth slice, types, role & error mappers
@@ -112,7 +112,7 @@ src/
 ├── layouts/               # Shared AppBar & page layout
 ├── pages/
 │   ├── auth/              # /login
-│   ├── admin/             # /admin + DispatchBoard, MasterShipmentTable, ShipmentCartDialog
+│   ├── admin/             # /admin + DispatchBoard, MasterShipmentTable, ShipmentCartDialog, ShipmentNestedManifest
 │   └── workspace/         # /workspace + DriverKpiCards, DriverStopCard, FailDeliveryDialog
 ├── routes/                # AppRouter, ProtectedRoute, routePaths
 ├── services/              # Axios instance and RTK Query baseApi
