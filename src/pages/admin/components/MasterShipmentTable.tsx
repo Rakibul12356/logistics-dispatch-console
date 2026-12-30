@@ -7,7 +7,6 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SearchIcon from '@mui/icons-material/Search';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import {
-  Alert,
   Box,
   Button,
   Chip,
@@ -53,21 +52,12 @@ import {
   formatManifestSummary,
 } from '@/features/shipments/utils/shipmentMapper';
 import { ShipmentCartDialog } from './ShipmentCartDialog';
-
-const PRIORITY_OPTIONS: ShipmentPriority[] = ['Express', 'Standard', 'Fragile'];
-const STATUS_OPTIONS: ShipmentStatus[] = [
-  'Unassigned',
-  'Out for Delivery',
-  'Delivered',
-  'Failed',
-];
-
-const STATUS_SELECT_COLORS: Record<ShipmentStatus, string> = {
-  Unassigned: '#475569',
-  'Out for Delivery': '#1d4ed8',
-  Delivered: '#047857',
-  Failed: '#b91c1c',
-};
+import {
+  PRIORITY_OPTIONS,
+  STATUS_OPTIONS,
+  STATUS_SELECT_COLORS,
+  ShipmentNestedManifest,
+} from './ShipmentNestedManifest';
 
 export function MasterShipmentTable() {
   const dispatch = useAppDispatch();
@@ -129,6 +119,32 @@ export function MasterShipmentTable() {
       anchorEl: e.currentTarget,
       shipment,
     });
+  };
+
+  const handlePriorityChange = (
+    shipment: Shipment,
+    nextPriority: ShipmentPriority,
+  ) => {
+    dispatch(
+      updateShipmentPriority({
+        shipmentId: shipment.id,
+        priority: nextPriority,
+      }),
+    );
+    showToast(`${shipment.trackingId} priority set to ${nextPriority}.`, 'success');
+  };
+
+  const handleStatusChange = (
+    shipment: Shipment,
+    nextStatus: ShipmentStatus,
+  ) => {
+    dispatch(
+      updateShipmentStatus({
+        shipmentId: shipment.id,
+        status: nextStatus,
+      }),
+    );
+    showToast(`${shipment.trackingId} status updated to ${nextStatus}.`, 'success');
   };
 
   return (
@@ -266,7 +282,7 @@ export function MasterShipmentTable() {
         </Stack>
       </Stack>
 
-      {/* Horizontally Scrollable Table with Sticky Pinned Columns, Expandable Nested Rows & Strict Overflow Discipline */}
+      {/* Horizontally Scrollable Table with Sticky Pinned Columns on Desktop (>= md) */}
       <TableContainer
         component={Paper}
         variant="outlined"
@@ -279,17 +295,17 @@ export function MasterShipmentTable() {
         <Table stickyHeader size="small" sx={{ minWidth: 1320 }}>
           <TableHead>
             <TableRow>
-              {/* Sticky Left Column Header */}
+              {/* Sticky Left Column Header (sticky horizontally on md+) */}
               <TableCell
                 sx={{
                   position: 'sticky',
-                  left: 0,
-                  zIndex: 4,
+                  left: { xs: 'auto', md: 0 },
+                  zIndex: { xs: 2, md: 4 },
                   minWidth: { xs: 132, sm: 158 },
                   bgcolor: '#f8fafc',
                   fontWeight: 700,
-                  borderRight: '1px solid #e2e8f0',
-                  boxShadow: '2px 0 4px rgba(15, 23, 42, 0.04)',
+                  borderRight: { xs: 'none', md: '1px solid #e2e8f0' },
+                  boxShadow: { xs: 'none', md: '2px 0 4px rgba(15, 23, 42, 0.04)' },
                 }}
               >
                 <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
@@ -324,18 +340,18 @@ export function MasterShipmentTable() {
               <TableCell sx={{ minWidth: 170, bgcolor: '#f8fafc', fontWeight: 700 }}>
                 Status
               </TableCell>
-              {/* Sticky Right Column Header */}
+              {/* Sticky Right Column Header (sticky horizontally on md+) */}
               <TableCell
                 align="center"
                 sx={{
                   position: 'sticky',
-                  right: 0,
-                  zIndex: 4,
+                  right: { xs: 'auto', md: 0 },
+                  zIndex: { xs: 2, md: 4 },
                   minWidth: { xs: 98, sm: 120 },
                   bgcolor: '#f8fafc',
                   fontWeight: 700,
-                  borderLeft: '1px solid #e2e8f0',
-                  boxShadow: '-2px 0 4px rgba(15, 23, 42, 0.04)',
+                  borderLeft: { xs: 'none', md: '1px solid #e2e8f0' },
+                  boxShadow: { xs: 'none', md: '-2px 0 4px rgba(15, 23, 42, 0.04)' },
                 }}
               >
                 Actions
@@ -371,15 +387,15 @@ export function MasterShipmentTable() {
                         '&:hover td': { bgcolor: '#f8fafc' },
                       }}
                     >
-                      {/* 1. Sticky Left: Expand Toggle + Tracking ID */}
+                      {/* 1. Sticky Left on Desktop: Expand Toggle + Tracking ID */}
                       <TableCell
                         sx={{
-                          position: 'sticky',
-                          left: 0,
-                          zIndex: 2,
+                          position: { xs: 'static', md: 'sticky' },
+                          left: { xs: 'auto', md: 0 },
+                          zIndex: { xs: 'auto', md: 2 },
                           bgcolor: isExpanded ? '#f8fafc' : '#ffffff',
-                          borderRight: '1px solid #e2e8f0',
-                          boxShadow: '2px 0 4px rgba(15, 23, 42, 0.04)',
+                          borderRight: { xs: 'none', md: '1px solid #e2e8f0' },
+                          boxShadow: { xs: 'none', md: '2px 0 4px rgba(15, 23, 42, 0.04)' },
                           whiteSpace: 'nowrap',
                         }}
                       >
@@ -482,19 +498,12 @@ export function MasterShipmentTable() {
                         <Select
                           size="small"
                           value={shipment.priority}
-                          onChange={(e) => {
-                            const nextPriority = e.target.value as ShipmentPriority;
-                            dispatch(
-                              updateShipmentPriority({
-                                shipmentId: shipment.id,
-                                priority: nextPriority,
-                              }),
-                            );
-                            showToast(
-                              `${shipment.trackingId} priority set to ${nextPriority}.`,
-                              'success',
-                            );
-                          }}
+                          onChange={(e) =>
+                            handlePriorityChange(
+                              shipment,
+                              e.target.value as ShipmentPriority,
+                            )
+                          }
                           sx={{
                             minWidth: 118,
                             fontSize: '0.8125rem',
@@ -514,19 +523,12 @@ export function MasterShipmentTable() {
                         <Select
                           size="small"
                           value={shipment.status}
-                          onChange={(e) => {
-                            const nextStatus = e.target.value as ShipmentStatus;
-                            dispatch(
-                              updateShipmentStatus({
-                                shipmentId: shipment.id,
-                                status: nextStatus,
-                              }),
-                            );
-                            showToast(
-                              `${shipment.trackingId} status updated to ${nextStatus}.`,
-                              'success',
-                            );
-                          }}
+                          onChange={(e) =>
+                            handleStatusChange(
+                              shipment,
+                              e.target.value as ShipmentStatus,
+                            )
+                          }
                           sx={{
                             minWidth: 150,
                             fontSize: '0.8125rem',
@@ -543,16 +545,16 @@ export function MasterShipmentTable() {
                         </Select>
                       </TableCell>
 
-                      {/* 10. Sticky Right: Actions */}
+                      {/* 10. Sticky Right on Desktop: Actions */}
                       <TableCell
                         align="center"
                         sx={{
-                          position: 'sticky',
-                          right: 0,
-                          zIndex: 2,
+                          position: { xs: 'static', md: 'sticky' },
+                          right: { xs: 'auto', md: 0 },
+                          zIndex: { xs: 'auto', md: 2 },
                           bgcolor: isExpanded ? '#f8fafc' : '#ffffff',
-                          borderLeft: '1px solid #e2e8f0',
-                          boxShadow: '-2px 0 4px rgba(15, 23, 42, 0.04)',
+                          borderLeft: { xs: 'none', md: '1px solid #e2e8f0' },
+                          boxShadow: { xs: 'none', md: '-2px 0 4px rgba(15, 23, 42, 0.04)' },
                           whiteSpace: 'nowrap',
                         }}
                       >
@@ -573,7 +575,7 @@ export function MasterShipmentTable() {
                       <TableCell
                         colSpan={10}
                         sx={{
-                          py: 0,
+                          p: 0,
                           borderBottom: isExpanded ? '1px solid #e2e8f0' : 0,
                           bgcolor: '#f8fafc',
                         }}
@@ -581,69 +583,19 @@ export function MasterShipmentTable() {
                         <Collapse in={isExpanded} timeout="auto" unmountOnExit>
                           <Box
                             sx={{
-                              p: 2,
+                              boxSizing: 'border-box',
+                              p: { xs: 1.5, md: 2 },
                               position: 'sticky',
                               left: 0,
-                              maxWidth: { xs: 'calc(100vw - 48px)', md: 920 },
+                              width: '100%',
+                              maxWidth: {
+                                xs: 'calc(100vw - 60px)',
+                                sm: 'calc(100vw - 84px)',
+                                md: 920,
+                              },
                             }}
                           >
-                            <Stack spacing={1.5}>
-                              <Stack
-                                direction={{ xs: 'column', sm: 'row' }}
-                                spacing={1}
-                                sx={{
-                                  alignItems: { sm: 'center' },
-                                  justifyContent: 'space-between',
-                                }}
-                              >
-                                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                                  Nested Manifest &mdash; {shipment.trackingId} (
-                                  {shipment.recipientName})
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary">
-                                  Full Address: {fullAddressTooltip}
-                                </Typography>
-                              </Stack>
-
-                              {shipment.status === 'Failed' && shipment.driverNote && (
-                                <Alert severity="error" sx={{ py: 0.5 }}>
-                                  <strong>Driver Failure Note:</strong> {shipment.driverNote}
-                                </Alert>
-                              )}
-
-                              <TableContainer component={Paper} variant="outlined">
-                                <Table size="small">
-                                  <TableHead sx={{ bgcolor: '#ffffff' }}>
-                                    <TableRow>
-                                      <TableCell sx={{ fontWeight: 700 }}>Product Title</TableCell>
-                                      <TableCell align="right" sx={{ fontWeight: 700 }}>
-                                        Qty
-                                      </TableCell>
-                                      <TableCell align="right" sx={{ fontWeight: 700 }}>
-                                        Unit Price
-                                      </TableCell>
-                                      <TableCell align="right" sx={{ fontWeight: 700 }}>
-                                        Subtotal
-                                      </TableCell>
-                                    </TableRow>
-                                  </TableHead>
-                                  <TableBody>
-                                    {shipment.manifest.map((item) => (
-                                      <TableRow key={item.id}>
-                                        <TableCell>{item.title}</TableCell>
-                                        <TableCell align="right">{item.quantity}</TableCell>
-                                        <TableCell align="right">
-                                          {formatCurrency(item.price)}
-                                        </TableCell>
-                                        <TableCell align="right" sx={{ fontWeight: 600 }}>
-                                          {formatCurrency(item.discountedTotal)}
-                                        </TableCell>
-                                      </TableRow>
-                                    ))}
-                                  </TableBody>
-                                </Table>
-                              </TableContainer>
-                            </Stack>
+                            <ShipmentNestedManifest shipment={shipment} />
                           </Box>
                         </Collapse>
                       </TableCell>

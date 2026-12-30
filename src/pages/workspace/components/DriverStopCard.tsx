@@ -15,18 +15,13 @@ import {
   IconButton,
   Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Tooltip,
   Typography,
 } from '@mui/material';
 import { PriorityChip, StatusChip } from '@/components/common/ShipmentChips';
 import type { Shipment } from '@/features/shipments/types/shipment.types';
 import { formatCurrency } from '@/features/shipments/utils/shipmentMapper';
+import { ShipmentNestedManifest } from '@/pages/admin/components/ShipmentNestedManifest';
 
 interface DriverStopCardProps {
   shipment: Shipment;
@@ -291,36 +286,11 @@ export function DriverStopCard({
           <Typography variant="subtitle2" className="mb-2" sx={{ fontWeight: 700 }}>
             Parcel Manifest Items
           </Typography>
-          <TableContainer component={Paper} variant="outlined" sx={{ overflowX: 'auto' }}>
-            <Table size="small" sx={{ minWidth: 420 }}>
-              <TableHead sx={{ bgcolor: '#f8fafc' }}>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Product Title</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>
-                    Qty
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>
-                    Unit Price
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>
-                    Subtotal
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {shipment.manifest.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.title}</TableCell>
-                    <TableCell align="right">{item.quantity}</TableCell>
-                    <TableCell align="right">{formatCurrency(item.price)}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 600 }}>
-                      {formatCurrency(item.discountedTotal)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <ShipmentNestedManifest
+            shipment={shipment}
+            showHeader={false}
+            showFailureNote={false}
+          />
         </Box>
       </Collapse>
     </Paper>

@@ -23,6 +23,7 @@ import {
 import { PriorityChip, StatusChip } from '@/components/common/ShipmentChips';
 import type { Shipment } from '@/features/shipments/types/shipment.types';
 import { formatCurrency } from '@/features/shipments/utils/shipmentMapper';
+import { ManifestItemCards } from './ShipmentNestedManifest';
 
 interface ShipmentCartDialogProps {
   shipment: Shipment | null;
@@ -80,7 +81,38 @@ export function ShipmentCartDialog({ shipment, onClose }: ShipmentCartDialogProp
           </Alert>
         )}
 
-        <TableContainer component={Paper} variant="outlined">
+        {/* Mobile Card View (< sm) */}
+        <Stack spacing={1.25} sx={{ display: { xs: 'flex', sm: 'none' } }}>
+          <ManifestItemCards
+            items={shipment.manifest}
+            subtotalLabel="Discounted Subtotal"
+          />
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 1.5,
+              bgcolor: '#f8fafc',
+              borderColor: '#e2e8f0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              Total COD to Collect
+            </Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1565c0' }}>
+              {formatCurrency(shipment.codTotal)}
+            </Typography>
+          </Paper>
+        </Stack>
+
+        {/* Desktop / Tablet Table View (>= sm) */}
+        <TableContainer
+          component={Paper}
+          variant="outlined"
+          sx={{ display: { xs: 'none', sm: 'block' }, overflowX: 'auto' }}
+        >
           <Table size="small">
             <TableHead sx={{ bgcolor: '#f8fafc' }}>
               <TableRow>
