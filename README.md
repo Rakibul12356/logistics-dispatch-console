@@ -2,6 +2,9 @@
 
 A single-page **Last-Mile Logistics & Delivery Route Dispatch Console** built with **React**, **TypeScript**, **Material UI (MUI)**, **Tailwind CSS v4**, **Redux Toolkit / RTK Query + Axios**, **React Router DOM v7**, **Firebase Authentication**, and **DummyJSON**.
 
+- **Repository:** https://github.com/Rakibul12356/logistics-dispatch-console
+- **Live Preview:** https://logistics-dispatch-console-delta.vercel.app
+
 ---
 
 ## Demo Test Accounts
@@ -32,8 +35,8 @@ Use these pre-configured Firebase Authentication accounts (or click the one-clic
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone <your-repo-url>
-cd abss-Frontend-task
+git clone https://github.com/Rakibul12356/logistics-dispatch-console.git
+cd logistics-dispatch-console
 npm install
 ```
 
