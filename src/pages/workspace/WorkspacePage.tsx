@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useToast } from '@/components/common/ToastProvider';
 import { selectDriverQueue } from '@/features/shipments/selectors/shipmentsSelectors';
 import {
   reorderDriverRoute,
@@ -13,6 +14,7 @@ import { FailDeliveryDialog } from './components/FailDeliveryDialog';
 
 export function WorkspacePage() {
   const dispatch = useAppDispatch();
+  const { showToast } = useToast();
   const driverStops = useAppSelector(selectDriverQueue);
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -41,6 +43,7 @@ export function WorkspacePage() {
 
     if (activeId && activeId !== targetId) {
       dispatch(reorderDriverRoute({ activeId, overId: targetId }));
+      showToast('Delivery route order updated.', 'info');
     }
   };
 
@@ -58,13 +61,17 @@ export function WorkspacePage() {
         overId: driverStops[targetIndex].id,
       }),
     );
+    showToast('Delivery route order updated.', 'info');
   };
 
   const handleMarkDelivered = (shipmentId: string) => {
+    const target = driverStops.find((s) => s.id === shipmentId);
     dispatch(updateShipmentStatus({ shipmentId, status: 'Delivered' }));
+    showToast(`${target?.trackingId ?? 'Stop'} marked as Delivered.`, 'success');
   };
 
   const handleConfirmFail = (shipmentId: string, reason: string) => {
+    const target = driverStops.find((s) => s.id === shipmentId);
     dispatch(
       updateShipmentStatus({
         shipmentId,
@@ -72,6 +79,7 @@ export function WorkspacePage() {
         driverNote: reason,
       }),
     );
+    showToast(`${target?.trackingId ?? 'Stop'} marked as Failed.`, 'warning');
   };
 
   return (

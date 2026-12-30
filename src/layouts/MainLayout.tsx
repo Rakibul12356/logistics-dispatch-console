@@ -19,6 +19,7 @@ import {
 import { signOut } from 'firebase/auth';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useToast } from '@/components/common/ToastProvider';
 import { auth } from '@/config/firebase';
 import { clearAuth } from '@/features/auth/slice/authSlice';
 import {
@@ -33,6 +34,7 @@ export function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const { showToast } = useToast();
 
   const authUser = useAppSelector((state) => state.auth.user);
   const initialized = useAppSelector(selectShipmentsInitialized);
@@ -52,6 +54,7 @@ export function MainLayout() {
       await signOut(auth);
     } finally {
       dispatch(clearAuth());
+      showToast('Signed out successfully.', 'info');
       navigate(ROUTE_PATHS.LOGIN, { replace: true });
     }
   };

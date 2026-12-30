@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { PriorityChip, StatusChip } from '@/components/common/ShipmentChips';
+import { useToast } from '@/components/common/ToastProvider';
 import {
   selectDriverQueue,
   selectUnassignedShipments,
@@ -36,6 +37,7 @@ interface DragPayload {
 
 export function DispatchBoard() {
   const dispatch = useAppDispatch();
+  const { showToast } = useToast();
   const unassignedShipments = useAppSelector(selectUnassignedShipments);
   const driverQueue = useAppSelector(selectDriverQueue);
 
@@ -77,7 +79,14 @@ export function DispatchBoard() {
     try {
       const payload = JSON.parse(raw) as DragPayload;
       if (payload.source === 'pool' && payload.shipmentId) {
+        const targetShipment = unassignedShipments.find(
+          (s) => s.id === payload.shipmentId,
+        );
         dispatch(assignShipmentToDriver({ shipmentId: payload.shipmentId }));
+        showToast(
+          `${targetShipment?.trackingId ?? 'Shipment'} assigned to active driver queue.`,
+          'success',
+        );
       }
     } catch {
       // Ignore malformed drag payload
@@ -95,7 +104,12 @@ export function DispatchBoard() {
     try {
       const payload = JSON.parse(raw) as DragPayload;
       if (payload.source === 'queue' && payload.shipmentId) {
+        const targetShipment = driverQueue.find((s) => s.id === payload.shipmentId);
         dispatch(unassignShipment(payload.shipmentId));
+        showToast(
+          `${targetShipment?.trackingId ?? 'Shipment'} returned to unassigned pool.`,
+          'info',
+        );
       }
     } catch {
       // Ignore malformed drag payload
@@ -204,9 +218,13 @@ export function DispatchBoard() {
                           size="small"
                           color="primary"
                           aria-label={`Assign ${shipment.trackingId}`}
-                          onClick={() =>
-                            dispatch(assignShipmentToDriver({ shipmentId: shipment.id }))
-                          }
+                          onClick={() => {
+                            dispatch(assignShipmentToDriver({ shipmentId: shipment.id }));
+                            showToast(
+                              `${shipment.trackingId} assigned to active driver queue.`,
+                              'success',
+                            );
+                          }}
                         >
                           <ArrowForwardOutlinedIcon fontSize="small" />
                         </IconButton>
@@ -326,7 +344,13 @@ export function DispatchBoard() {
                           size="small"
                           color="default"
                           aria-label={`Unassign ${shipment.trackingId}`}
-                          onClick={() => dispatch(unassignShipment(shipment.id))}
+                          onClick={() => {
+                            dispatch(unassignShipment(shipment.id));
+                            showToast(
+                              `${shipment.trackingId} returned to unassigned pool.`,
+                              'info',
+                            );
+                          }}
                         >
                           <PersonRemoveOutlinedIcon fontSize="small" />
                         </IconButton>

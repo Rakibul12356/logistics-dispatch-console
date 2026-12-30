@@ -32,6 +32,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useToast } from '@/components/common/ToastProvider';
 import {
   selectAllShipments,
   selectFilteredShipments,
@@ -70,6 +71,7 @@ const STATUS_SELECT_COLORS: Record<ShipmentStatus, string> = {
 
 export function MasterShipmentTable() {
   const dispatch = useAppDispatch();
+  const { showToast } = useToast();
   const shipments = useAppSelector(selectAllShipments);
   const cities = useAppSelector(selectUniqueCities);
 
@@ -164,7 +166,14 @@ export function MasterShipmentTable() {
                 size="small"
                 variant="outlined"
                 startIcon={<RestartAltIcon fontSize="small" />}
-                onClick={() => dispatch(seedShipments({ forceRefresh: true }))}
+                onClick={async () => {
+                  try {
+                    await dispatch(seedShipments({ forceRefresh: true })).unwrap();
+                    showToast('Shipments refreshed from DummyJSON.', 'success');
+                  } catch {
+                    showToast('Failed to refresh shipments from DummyJSON.', 'error');
+                  }
+                }}
               >
                 Reset Seed
               </Button>
@@ -473,14 +482,19 @@ export function MasterShipmentTable() {
                         <Select
                           size="small"
                           value={shipment.priority}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const nextPriority = e.target.value as ShipmentPriority;
                             dispatch(
                               updateShipmentPriority({
                                 shipmentId: shipment.id,
-                                priority: e.target.value as ShipmentPriority,
+                                priority: nextPriority,
                               }),
-                            )
-                          }
+                            );
+                            showToast(
+                              `${shipment.trackingId} priority set to ${nextPriority}.`,
+                              'success',
+                            );
+                          }}
                           sx={{
                             minWidth: 118,
                             fontSize: '0.8125rem',
@@ -500,14 +514,19 @@ export function MasterShipmentTable() {
                         <Select
                           size="small"
                           value={shipment.status}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const nextStatus = e.target.value as ShipmentStatus;
                             dispatch(
                               updateShipmentStatus({
                                 shipmentId: shipment.id,
-                                status: e.target.value as ShipmentStatus,
+                                status: nextStatus,
                               }),
-                            )
-                          }
+                            );
+                            showToast(
+                              `${shipment.trackingId} status updated to ${nextStatus}.`,
+                              'success',
+                            );
+                          }}
                           sx={{
                             minWidth: 150,
                             fontSize: '0.8125rem',

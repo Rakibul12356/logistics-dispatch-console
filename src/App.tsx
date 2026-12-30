@@ -4,6 +4,7 @@ import { useAppDispatch } from '@/app/hooks';
 import { auth } from '@/config/firebase';
 import { setAuthUser } from '@/features/auth/slice/authSlice';
 import { resolveRoleFromEmail } from '@/features/auth/utils/roleMapper';
+import { ToastProvider } from '@/components/common/ToastProvider';
 import { AppRouter } from '@/routes/AppRouter';
 
 export default function App() {
@@ -32,5 +33,9 @@ export default function App() {
     return () => unsubscribe();
   }, [dispatch]);
 
-  return <AppRouter />;
+  return (
+    <ToastProvider>
+      <AppRouter />
+    </ToastProvider>
+  );
 }

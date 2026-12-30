@@ -21,6 +21,7 @@ import {
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '@/app/hooks';
+import { useToast } from '@/components/common/ToastProvider';
 import { auth } from '@/config/firebase';
 import { setAuthUser } from '@/features/auth/slice/authSlice';
 import type { UserRole } from '@/features/auth/types/auth.types';
@@ -46,6 +47,7 @@ const DEMO_ACCOUNTS: Record<UserRole, { email: string; password: string }> = {
 export function LoginPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -108,6 +110,10 @@ export function LoginPage() {
         }),
       );
 
+      showToast(
+        `Signed in as ${role === 'admin' ? 'Dispatch Manager' : 'Delivery Driver'}.`,
+        'success',
+      );
       navigate(getDefaultRouteForRole(role), { replace: true });
     } catch (err) {
       setError(getFirebaseAuthErrorMessage(err));
