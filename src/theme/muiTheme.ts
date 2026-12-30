@@ -18,7 +18,7 @@ export const muiTheme = createTheme({
     borderRadius: 10,
   },
   typography: {
-    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
     h5: {
       fontWeight: 700,
     },

@@ -61,20 +61,20 @@ export function DriverStopCard({
   const isPending = shipment.status === 'Out for Delivery';
 
   const cardBg = isDelivered
-    ? '#ecfdf5'
+    ? '#f0fdfa'
     : isFailed
       ? '#fef2f2'
       : '#ffffff';
 
   const borderColor = isDragOver
-    ? '#00695c'
+    ? '#00897b'
     : isDelivered
-      ? '#a7f3d0'
+      ? '#99f6e4'
       : isFailed
         ? '#fecaca'
         : '#e2e8f0';
 
-  const badgeBg = isDelivered ? '#059669' : isFailed ? '#dc2626' : '#00695c';
+  const badgeBg = isDelivered ? '#00897b' : isFailed ? '#dc2626' : '#00897b';
 
   return (
     <Paper
@@ -241,9 +241,13 @@ export function DriverStopCard({
                 <Button
                   size="small"
                   variant="contained"
-                  color="success"
                   startIcon={<CheckCircleOutlineOutlinedIcon fontSize="small" />}
                   onClick={() => onMarkDelivered(shipment.id)}
+                  sx={{
+                    bgcolor: '#00897b',
+                    color: '#ffffff',
+                    '&:hover': { bgcolor: '#00796b' },
+                  }}
                 >
                   Deliver
                 </Button>
@@ -262,10 +266,13 @@ export function DriverStopCard({
             {isDelivered && (
               <Chip
                 size="small"
-                color="success"
-                icon={<CheckCircleOutlineOutlinedIcon />}
+                variant="outlined"
+                icon={<CheckCircleOutlineOutlinedIcon sx={{ color: '#00897b !important' }} />}
                 label={`Delivered - COD Collected (${formatCurrency(shipment.codTotal)})`}
                 sx={{
+                  bgcolor: '#e0f2f1',
+                  color: '#00897b',
+                  borderColor: '#80cbc4',
                   fontWeight: 600,
                   maxWidth: '100%',
                   height: 'auto',
