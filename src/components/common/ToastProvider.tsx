@@ -25,6 +25,36 @@ interface ToastContextValue {
   showToast: (message: string, severity?: AlertColor) => void;
 }
 
+const TOAST_STYLES: Record<
+  AlertColor,
+  { bgcolor: string; color: string; borderColor: string; iconColor: string }
+> = {
+  success: {
+    bgcolor: '#ecfdf5',
+    color: '#065f46',
+    borderColor: '#a7f3d0',
+    iconColor: '#10b981',
+  },
+  info: {
+    bgcolor: '#eff6ff',
+    color: '#1e40af',
+    borderColor: '#bfdbfe',
+    iconColor: '#1e88e5',
+  },
+  warning: {
+    bgcolor: '#fffbeb',
+    color: '#92400e',
+    borderColor: '#fde68a',
+    iconColor: '#f59e0b',
+  },
+  error: {
+    bgcolor: '#fef2f2',
+    color: '#991b1b',
+    borderColor: '#fecaca',
+    iconColor: '#ef4444',
+  },
+};
+
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 /**
@@ -57,6 +87,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const contextValue = useMemo(() => ({ showToast }), [showToast]);
 
+  const toastStyle = TOAST_STYLES[toast.severity];
+
   return (
     <ToastContext.Provider value={contextValue}>
       {children}
@@ -70,9 +102,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <Alert
           onClose={handleClose}
           severity={toast.severity}
-          variant="filled"
-          elevation={6}
-          sx={{ width: '100%', fontWeight: 500 }}
+          variant="standard"
+          sx={{
+            width: '100%',
+            fontWeight: 600,
+            bgcolor: toastStyle.bgcolor,
+            color: toastStyle.color,
+            border: '1px solid',
+            borderColor: toastStyle.borderColor,
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
+            '& .MuiAlert-icon': { color: toastStyle.iconColor },
+          }}
         >
           {toast.message}
         </Alert>

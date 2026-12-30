@@ -132,7 +132,7 @@ export function DispatchBoard() {
             onDrop={handleDropOnPool}
             className="flex h-full flex-col p-4 transition-colors"
             sx={{
-              borderColor: overTarget === 'pool' ? '#1565c0' : '#e2e8f0',
+              borderColor: overTarget === 'pool' ? '#1e88e5' : '#e2e8f0',
               bgcolor: overTarget === 'pool' ? '#f8fafc' : '#ffffff',
             }}
           >
@@ -281,7 +281,7 @@ export function DispatchBoard() {
               sx={{
                 border:
                   overTarget === 'queue'
-                    ? '2px dashed #1565c0'
+                    ? '2px dashed #1e88e5'
                     : '2px dashed #93c5fd',
                 bgcolor: overTarget === 'queue' ? '#dbeafe' : '#f0f7ff',
               }}
@@ -318,7 +318,10 @@ export function DispatchBoard() {
                         fontSize="small"
                         className="shrink-0 text-slate-400"
                       />
-                      <Box className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                      <Box
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                        sx={{ bgcolor: '#1e88e5' }}
+                      >
                         {shipment.routeOrder}
                       </Box>
                       <Box className="min-w-0 flex-1">

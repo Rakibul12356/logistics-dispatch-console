@@ -69,7 +69,7 @@ export function MainLayout() {
         position="sticky"
         elevation={1}
         sx={{
-          bgcolor: isAdminRoute ? '#1565c0' : '#00897b',
+          bgcolor: isAdminRoute ? '#1e88e5' : '#00897b',
         }}
       >
         <Toolbar

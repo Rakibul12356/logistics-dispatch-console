@@ -309,7 +309,7 @@ export function MasterShipmentTable() {
                 }}
               >
                 <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                  <PushPinOutlinedIcon sx={{ fontSize: 15, color: '#1565c0' }} />
+                  <PushPinOutlinedIcon sx={{ fontSize: 15, color: '#1e88e5' }} />
                   <span>Tracking ID</span>
                 </Stack>
               </TableCell>

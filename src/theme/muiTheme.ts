@@ -4,10 +4,10 @@ export const muiTheme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#1565c0',
+      main: '#1e88e5',
     },
     secondary: {
-      main: '#00695c',
+      main: '#00897b',
     },
     background: {
       default: '#f5f7fa',

@@ -101,7 +101,7 @@ export function ShipmentCartDialog({ shipment, onClose }: ShipmentCartDialogProp
             <Typography variant="body2" sx={{ fontWeight: 700 }}>
               Total COD to Collect
             </Typography>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1565c0' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1e88e5' }}>
               {formatCurrency(shipment.codTotal)}
             </Typography>
           </Paper>
@@ -143,7 +143,7 @@ export function ShipmentCartDialog({ shipment, onClose }: ShipmentCartDialogProp
                 <TableCell colSpan={3} align="right" sx={{ fontWeight: 700 }}>
                   Total COD to Collect
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, color: '#1565c0' }}>
+                <TableCell align="right" sx={{ fontWeight: 700, color: '#1e88e5' }}>
                   {formatCurrency(shipment.codTotal)}
                 </TableCell>
               </TableRow>
