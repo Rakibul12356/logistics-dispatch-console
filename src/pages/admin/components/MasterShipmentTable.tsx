@@ -144,7 +144,10 @@ export function MasterShipmentTable() {
         status: nextStatus,
       }),
     );
-    showToast(`${shipment.trackingId} status updated to ${nextStatus}.`, 'success');
+    showToast(
+      `${shipment.trackingId} status updated to ${nextStatus}.`,
+      nextStatus === 'Failed' ? 'error' : 'success',
+    );
   };
 
   return (

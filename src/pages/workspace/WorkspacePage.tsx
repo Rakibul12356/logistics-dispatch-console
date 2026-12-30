@@ -79,7 +79,7 @@ export function WorkspacePage() {
         driverNote: reason,
       }),
     );
-    showToast(`${target?.trackingId ?? 'Stop'} marked as Failed.`, 'warning');
+    showToast(`${target?.trackingId ?? 'Stop'} marked as Failed.`, 'error');
   };
 
   return (
